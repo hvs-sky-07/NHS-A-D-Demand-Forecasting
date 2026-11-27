@@ -1,0 +1,15 @@
+# R session files
+.Rhistory
+.RData
+.Rproj.user/
+
+# Data and model caches are not redistributed (see data/README.md)
+data/*
+!data/README.md
+
+# Generated tables and figures (recreate by running the scripts)
+outputs/
+
+# OS files
+.DS_Store
+Thumbs.db
