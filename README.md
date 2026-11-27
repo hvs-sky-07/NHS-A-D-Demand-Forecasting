@@ -2,7 +2,7 @@
 
 Forecasting monthly Type 1 A&E attendances for 119 NHS acute trusts in England, 1, 3 and 6 months ahead, to support capacity planning and resource allocation. Built in R, comparing statistical, machine learning, hierarchical and ensemble models, with SHAP and LIME to explain the forecasts.
 
-![Model performance by horizon](images/model_frontier.png)
+![Model performance by horizon](model_frontier.png)
 
 ## Results at a glance
 
@@ -20,7 +20,19 @@ Emergency departments plan staff, beds and capacity months in advance, but deman
 
 ## Data
 
-A trust-month panel built from public sources: NHS England A&E attendances, OHID catchment populations (age structure and deprivation), Met Office HadUK-Grid temperature and rainfall, and ONS population centroids. Predecessor trusts are mapped to their successors, and panel totals reconcile to published national figures within 1%. The data is not included; see [`data/README.md`](data/README.md) for sources.
+A trust-month panel built from public sources: NHS England A&E attendances, OHID catchment populations (age structure and deprivation), Met Office HadUK-Grid temperature and rainfall, and ONS population centroids. Predecessor trusts are mapped to their successors, and panel totals reconcile to published national figures within 1%.
+
+All inputs are public UK open data. They are not included in this repository because of their size. Place the raw files in `data/raw/`; the scripts write intermediate files to `data/interim/` and `data/processed/`.
+
+| Source | Used for | File expected in `data/raw/` |
+|---|---|---|
+| [NHS England, A&E Attendances and Emergency Admissions](https://www.england.nhs.uk/statistics/statistical-work-areas/ae-waiting-times-and-activity/) (monthly, by provider) | Type 1 attendances, the forecast target | `ae_provider_panel.csv`, compiled from the monthly provider files (columns: code, name, type1, type2, type3, period) |
+| OHID NHS acute trust catchment populations | Emergency catchment population, age structure, deprivation (IMD), region | an `.ods` workbook with `catchment` in its name |
+| [Met Office HadUK-Grid](https://www.metoffice.gov.uk/research/climate/maps-and-data/data/haduk-grid/haduk-grid) 1 km monthly | Mean temperature and rainfall at each trust | yearly netCDF files (`tas`, `rainfall`) |
+| ONS LSOA 2021 population-weighted centroids | Locating each trust on the climate grid | a CSV with `PopCentroids` and `2021` in its name |
+| UKHSA weekly influenza surveillance | National influenza-like illness rate (exploratory only) | an `.ods` workbook with `influenza` in its name |
+
+Run `01_build_panel.R` first. It builds the 119-trust modelling panel (`data/processed/ae_modelling_panel_features.csv`) that every later script reads.
 
 ## Approach
 
@@ -38,7 +50,7 @@ A trust-month panel built from public sources: NHS England A&E attendances, OHID
 
 ## Key findings
 
-![Actual vs forecast for stable, typical and volatile trusts](images/actual_vs_predicted.png)
+![Actual vs forecast for stable, typical and volatile trusts](actual_vs_predicted.png)
 
 - **Combining models works:** the ARIMAX and LightGBM ensemble beats each model alone at every horizon. Prophet and the seasonal-naive benchmark trail.
 - **Hierarchical forecasting depends on the horizon:** compared with per-trust ARIMAX, it helps at one month but hurts at longer horizons, because it drifts into systematic under-prediction, with bias of about -500 attendances by six months. Large trusts gain nothing from regional pooling (r = -0.39).
@@ -52,20 +64,18 @@ R · forecast · fable / fabletools · tsibble · LightGBM · XGBoost · Prophet
 ## Repository structure
 
 ```
-├── R/
-│   ├── 01_build_panel.R          # data assembly, feature engineering, leakage checks, EDA
-│   ├── 02_modelling.R            # full model ladder, ensemble, evaluation, diagnostics
-│   ├── 03_explainability.R       # SHAP, LIME, forecast-difficulty regression, deprivation test
-│   ├── 04_mase_and_dm_test.R     # MASE, Diebold-Mariano and Wilcoxon significance tests
-│   └── 05_figures.R              # final figures
-├── data/README.md                # data sources and expected file layout
-├── images/                       # figures used in this README
-└── .here                         # marks the project root for here::here()
+├── 01_build_panel.R          # data assembly, feature engineering, leakage checks, EDA
+├── 02_modelling.R            # full model ladder, ensemble, evaluation, diagnostics
+├── 03_explainability.R       # SHAP, LIME, forecast-difficulty regression, deprivation test
+├── 04_mase_and_dm_test.R     # MASE, Diebold-Mariano and Wilcoxon significance tests
+├── 05_figures.R              # final figures
+├── *.png                     # figures used in this README
+└── .here                     # marks the project root for here::here()
 ```
 
 ## How to run
 
-1. Download the source data into `data/raw/` (see [`data/README.md`](data/README.md)).
+1. Download the source data into `data/raw/` (see the Data section).
 2. Run the scripts in order, from `01` to `05`, from the repository root. Model forecasts are cached in `data/interim/` and `data/processed/`, so later runs skip refitting.
 3. Tables and figures are written to `outputs/`.
 
